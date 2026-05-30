@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#060608">
+<title>eBay Profit Calc</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;700&display=swap');
+
+:root {
+  --bg: #060608;
+  --surface: #0e0e14;
+  --border: rgba(255,255,255,0.06);
+  --text: #f0ece0;
+  --muted: #3a3a44;
+  --green: #7dff8f;
+  --red: #ff5c5c;
+  --yellow: #ffd166;
+  --accent: #ffd166;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-bottom: 60px;
+}
+
+/* Noise overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+.wrap { position: relative; z-index: 1; }
+
+/* Header */
+.header {
+  padding: 48px 24px 28px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+
+.header::after {
+  content: '$';
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 220px;
+  color: rgba(255,209,102,0.03);
+  position: absolute;
+  right: -20px;
+  top: -30px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.header-eyebrow {
+  font-size: 10px;
+  letter-spacing: 5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-bottom: 10px;
+  font-family: 'DM Mono', monospace;
+}
+
+.header-title {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 52px;
+  line-height: 0.95;
+  color: var(--text);
+  letter-spacing: 1px;
+}
+
+.header-title span { color: var(--accent); }
+
+/* Section */
+.section {
+  padding: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-label {
+  font-size: 9px;
+  letter-spacing: 4px;
+  color: var(--muted);
+  text-transform: uppercase;
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 16px;
+}
+
+/* Input */
+.field { margin-bottom: 14px; }
+
+.field-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.field-label span { color: var(--text); font-family: 'DM Mono', monospace; font-size: 13px; }
+
+.input-wrap { position: relative; }
+
+.prefix {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  font-size: 15px;
+  pointer-events: none;
+}
+
+input[type=number] {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 14px 14px 30px;
+  color: var(--text);
+  font-family: 'DM Mono', monospace;
+  font-size: 18px;
+  font-weight: 500;
+  -moz-appearance: textfield;
+  transition: border-color 0.2s;
+}
+
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+input[type=number]:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* Slider */
+.slider-wrap { position: relative; }
+
+input[type=range] {
+  width: 100%;
+  -webkit-appearance: none;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface);
+  outline: none;
+  cursor: pointer;
+}
+
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--accent);
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255,209,102,0.4);
+}
+
+.slider-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--muted);
+  font-family: 'DM Mono', monospace;
+  margin-top: 6px;
+}
+
+/* Toggle */
+.toggle-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.toggle-btn {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+  font-family: 'DM Sans', sans-serif;
+}
+
+.toggle-btn.active {
+  background: rgba(255,209,102,0.1);
+  border-color: rgba(255,209,102,0.4);
+  color: var(--accent);
+}
+
+/* Results */
+.results {
+  padding: 24px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  position: sticky;
+  bottom: 0;
+}
+
+.result-breakdown { margin-bottom: 16px; }
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 7px 0;
+  font-size: 13px;
+  border-bottom: 1px solid rgba(255,255,255,0.03);
+}
+
+.result-row:last-child { border-bottom: none; }
+
+.result-row .label { color: var(--muted); }
+.result-row .value { font-family: 'DM Mono', monospace; font-weight: 500; }
+.result-row.deduct .value { color: var(--red); }
+.result-row.earn .value { color: var(--text); }
+
+.divider {
+  height: 1px;
+  background: var(--border);
+  margin: 12px 0;
+}
+
+.profit-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+}
+
+.profit-label {
+  font-size: 11px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  font-family: 'DM Mono', monospace;
+  margin-bottom: 4px;
+}
+
+.profit-amount {
+  font-family: 'Bebas Neue', sans-serif;
+  font-size: 56px;
+  line-height: 1;
+  transition: color 0.3s;
+}
+
+.profit-roi {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  text-align: right;
+}
+
+.profit-roi .roi-label { color: var(--muted); font-size: 10px; letter-spacing: 2px; display: block; margin-bottom: 2px; }
+
+.verdict {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.6;
+  font-family: 'DM Mono', monospace;
+}
+
+.verdict.good { background: rgba(125,255,143,0.07); border: 1px solid rgba(125,255,143,0.15); color: var(--green); }
+.verdict.bad { background: rgba(255,92,92,0.07); border: 1px solid rgba(255,92,92,0.15); color: var(--red); }
+.verdict.break { background: rgba(255,209,102,0.07); border: 1px solid rgba(255,209,102,0.15); color: var(--yellow); }
+
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div class="header">
+  <div class="header-eyebrow">eBay Profit Calculator</div>
+  <div class="header-title">WHAT DID<br>YOU <span>MAKE</span></div>
+</div>
+
+<!-- Sale Info -->
+<div class="section">
+  <div class="section-label">Sale Details</div>
+
+  <div class="field">
+    <div class="field-label">Sale Price (Subtotal) <span id="lbl-sale">$0</span></div>
+    <div class="input-wrap">
+      <span class="prefix">$</span>
+      <input type="number" id="salePrice" placeholder="150.00" step="0.01" min="0" oninput="calc()">
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">What You Paid (Cost) <span id="lbl-cost">$0</span></div>
+    <div class="input-wrap">
+      <span class="prefix">$</span>
+      <input type="number" id="itemCost" placeholder="0.00" step="0.01" min="0" oninput="calc()">
+    </div>
+  </div>
+</div>
+
+<!-- Shipping -->
+<div class="section">
+  <div class="section-label">Shipping</div>
+
+  <div class="toggle-row">
+    <button class="toggle-btn active" id="btn-buyer" onclick="setShipping('buyer')">Buyer Paid</button>
+    <button class="toggle-btn" id="btn-seller" onclick="setShipping('seller')">I Paid</button>
+    <button class="toggle-btn" id="btn-free" onclick="setShipping('free')">Free Ship</button>
+  </div>
+
+  <div class="field" id="shippingField">
+    <div class="field-label">Shipping Amount <span id="lbl-ship">$0</span></div>
+    <div class="input-wrap">
+      <span class="prefix">$</span>
+      <input type="number" id="shippingCost" placeholder="5.72" step="0.01" min="0" oninput="calc()">
+    </div>
+  </div>
+</div>
+
+<!-- Fees -->
+<div class="section">
+  <div class="section-label">eBay Fees</div>
+
+  <div class="field">
+    <div class="field-label">Transaction Fee % <span id="lbl-trans">13.25%</span></div>
+    <div class="slider-wrap">
+      <input type="range" id="transFee" min="0" max="20" step="0.05" value="13.25" oninput="calc()">
+      <div class="slider-labels"><span>0%</span><span>20%</span></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Ad Fee % <span id="lbl-ad">0%</span></div>
+    <div class="slider-wrap">
+      <input type="range" id="adFee" min="0" max="20" step="0.1" value="0" oninput="calc()">
+      <div class="slider-labels"><span>0%</span><span>20%</span></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Shipping Label Cost <span id="lbl-label">$0</span></div>
+    <div class="input-wrap">
+      <span class="prefix">$</span>
+      <input type="number" id="labelCost" placeholder="0.00" step="0.01" min="0" oninput="calc()">
+    </div>
+  </div>
+</div>
+
+<!-- Results -->
+<div class="results">
+  <div class="result-breakdown">
+    <div class="result-row earn">
+      <span class="label">Order Total</span>
+      <span class="value" id="r-total">$0.00</span>
+    </div>
+    <div class="result-row deduct">
+      <span class="label">− Sales Tax (eBay's)</span>
+      <span class="value" id="r-tax">−$0.00</span>
+    </div>
+    <div class="result-row deduct">
+      <span class="label">− Transaction Fee</span>
+      <span class="value" id="r-trans">−$0.00</span>
+    </div>
+    <div class="result-row deduct">
+      <span class="label">− Shipping Label</span>
+      <span class="value" id="r-label">−$0.00</span>
+    </div>
+    <div class="result-row deduct">
+      <span class="label">− Ad Fee</span>
+      <span class="value" id="r-ad">−$0.00</span>
+    </div>
+    <div class="result-row deduct">
+      <span class="label">− Item Cost</span>
+      <span class="value" id="r-cost">−$0.00</span>
+    </div>
+    <div class="divider"></div>
+    <div class="result-row earn">
+      <span class="label">eBay Earnings</span>
+      <span class="value" id="r-earnings">$0.00</span>
+    </div>
+  </div>
+
+  <div class="profit-display">
+    <div>
+      <div class="profit-label">Net Profit</div>
+      <div class="profit-amount" id="profitAmount">$0</div>
+    </div>
+    <div class="profit-roi">
+      <span class="roi-label">ROI</span>
+      <span id="roiAmount" style="font-size:22px;font-weight:700">—</span>
+    </div>
+  </div>
+
+  <div class="verdict" id="verdict" style="display:none"></div>
+</div>
+
+</div>
+
+<script>
+let shippingMode = 'buyer';
+// eBay tax estimate (~8.5% avg US)
+const TAX_RATE = 0.085;
+
+function setShipping(mode) {
+  shippingMode = mode;
+  ['buyer','seller','free'].forEach(m => {
+    document.getElementById('btn-'+m).classList.toggle('active', m === mode);
+  });
+  document.getElementById('shippingField').style.display = mode === 'free' ? 'none' : 'block';
+  calc();
+}
+
+function fmt(n) { return '$' + Math.abs(n).toFixed(2); }
+function fmtSigned(n) { return (n >= 0 ? '+' : '−') + '$' + Math.abs(n).toFixed(2); }
+
+function calc() {
+  const sale = parseFloat(document.getElementById('salePrice').value) || 0;
+  const cost = parseFloat(document.getElementById('itemCost').value) || 0;
+  const ship = parseFloat(document.getElementById('shippingCost').value) || 0;
+  const transPct = parseFloat(document.getElementById('transFee').value) || 0;
+  const adPct = parseFloat(document.getElementById('adFee').value) || 0;
+  const label = parseFloat(document.getElementById('labelCost').value) || 0;
+
+  // Update slider labels
+  document.getElementById('lbl-trans').textContent = transPct.toFixed(2) + '%';
+  document.getElementById('lbl-ad').textContent = adPct.toFixed(2) + '%';
+  document.getElementById('lbl-sale').textContent = fmt(sale);
+  document.getElementById('lbl-cost').textContent = fmt(cost);
+  document.getElementById('lbl-ship').textContent = fmt(ship);
+  document.getElementById('lbl-label').textContent = fmt(label);
+
+  // eBay tax is on subtotal + shipping (buyer paid by eBay, not your money)
+  const shipBuyer = shippingMode === 'buyer' ? ship : 0;
+  const shipSeller = shippingMode === 'seller' ? ship : 0;
+
+  const taxCollected = (sale + shipBuyer) * TAX_RATE;
+  const orderTotal = sale + shipBuyer + taxCollected;
+
+  // Transaction fee applies to order total including shipping buyer paid
+  const transFee = (sale + shipBuyer) * (transPct / 100);
+  const adFeeAmt = sale * (adPct / 100);
+  const labelAmt = shippingMode === 'seller' ? shipSeller : label;
+
+  const ebayEarnings = orderTotal - taxCollected - transFee - labelAmt - adFeeAmt;
+  const netProfit = ebayEarnings - cost;
+  const roi = cost > 0 ? ((netProfit / cost) * 100) : null;
+
+  // Update breakdown
+  document.getElementById('r-total').textContent = fmt(orderTotal);
+  document.getElementById('r-tax').textContent = '−' + fmt(taxCollected);
+  document.getElementById('r-trans').textContent = '−' + fmt(transFee);
+  document.getElementById('r-label').textContent = '−' + fmt(labelAmt);
+  document.getElementById('r-ad').textContent = '−' + fmt(adFeeAmt);
+  document.getElementById('r-cost').textContent = '−' + fmt(cost);
+  document.getElementById('r-earnings').textContent = fmt(ebayEarnings);
+
+  // Profit display
+  const profitEl = document.getElementById('profitAmount');
+  profitEl.textContent = (netProfit >= 0 ? '+$' : '-$') + Math.abs(netProfit).toFixed(2);
+  profitEl.style.color = netProfit > 5 ? 'var(--green)' : netProfit < -5 ? 'var(--red)' : 'var(--yellow)';
+
+  if (roi !== null) {
+    document.getElementById('roiAmount').textContent = roi.toFixed(1) + '%';
+    document.getElementById('roiAmount').style.color = roi > 20 ? 'var(--green)' : roi < 0 ? 'var(--red)' : 'var(--yellow)';
+  } else {
+    document.getElementById('roiAmount').textContent = '—';
+  }
+
+  // Verdict
+  const v = document.getElementById('verdict');
+  if (sale > 0) {
+    v.style.display = 'block';
+    if (netProfit > 20) {
+      v.className = 'verdict good';
+      v.textContent = `Solid flip. You kept ${((netProfit/sale)*100).toFixed(1)}% of sale price after all fees and cost.`;
+    } else if (netProfit > 0) {
+      v.className = 'verdict break';
+      v.textContent = `Thin margin. You made something but eBay fees ate most of it. Consider higher sale price next time.`;
+    } else {
+      v.className = 'verdict bad';
+      v.textContent = `Loss of ${fmt(Math.abs(netProfit))}. Fees and cost exceeded what you earned. Price higher or source cheaper.`;
+    }
+  } else {
+    v.style.display = 'none';
+  }
+}
+
+calc();
+</script>
+</body>
+</html>
